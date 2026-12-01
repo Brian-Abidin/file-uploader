@@ -245,23 +245,23 @@ async function uploadFile(req, res, next) {
 async function postUpload(req, res) {
   const pagePath = req.body["page-path"];
   const currFolderId = pagePath.replace(/\D/g, "");
+  const currFolder = await queries.getFileById(Number(currFolderId));
   let parentId = "";
   let currPath = "";
   const { fileName } = res.locals;
-
   // means root directory
-  if (currFolderId.length === 0) {
-    parentId = await queries.getItemIdByPath("/");
-
+  console.log(currFolder.parentId, "HEREEE");
+  console.log("REQ FILE", req.file);
+  if (currFolder.parentId === null) {
     await queries.createNewFile(
       fileName,
       "FILE",
       req.file.mimetype,
-      `/${req.file.filename}`,
+      `/${fileName}`,
       req.file.size,
       "/",
       req.user.id,
-      parentId
+      currFolder.id
     );
   } else {
     // file not root directory
@@ -293,13 +293,15 @@ async function postFolder(req, res) {
   const folderName = req.body.folder;
   const pagePath = req.body["page-path-folder"];
   const currFolderId = pagePath.replace(/\D/g, "");
+  const currFolder = await queries.getFileById(Number(currFolderId));
+
   let parentId = "";
   let currPath = "";
   console.log(pagePath, currFolderId, "THISSSSSS");
 
   // current directory is the root folder
-  if (currFolderId.length === 0) {
-    parentId = await queries.getItemIdByPath("/");
+  if (currFolder.parentId === null) {
+    parentId = currFolder.id;
     const exists = await queries.getFileByNameAndParentId(folderName, parentId);
     if (exists) {
       const errors = `Folder with the name ${folderName} already exists in this directory`;
