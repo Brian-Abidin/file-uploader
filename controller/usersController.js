@@ -167,7 +167,7 @@ async function getAllAncestorsById(id) {
   let ancestors = [];
   const file = await queries.getFileById(Number(id));
   // 7 is the id for the root folder
-  if (file.parentId === null || file.parentId === 7) {
+  if (file.parentId === null) {
     return ancestors;
   }
   ancestors.push(file.parentId);
@@ -344,15 +344,12 @@ async function postFolder(req, res) {
 
 async function deleteFile(req, res) {
   const file = await queries.getFileById(Number(req.body.id));
+  const rootFolder = await queries.getRootFolderByUserId(Number(req.user.id));
   console.log("is this working? WAIT IT WAS WORKING");
   console.log(req.body, "HEREEEERESFSFESF");
 
-  // removing file from database and cloud storage
-  await queries.deleteFileById(Number(req.body.id));
-  await pubQueries.deleteBucketItem(file.name);
-
   // if not in root directory and a file
-  if (file.parentId !== 7 && file.type === "FILE") {
+  if (file.parentId !== rootFolder.id && file.type === "FILE") {
     // after deletion query, update folder sizes
     updateFolderSizeById(Number(file.parentId));
     const ancestors = await getAllAncestorsById(Number(file.parentId));
@@ -360,12 +357,16 @@ async function deleteFile(req, res) {
   }
 
   // if not in root directory and a folder
-  if (file.parentId !== 7 && file.type === "FOLDER") {
+  if (file.parentId !== rootFolder.id && file.type === "FOLDER") {
     // after deletion query, update folder sizes
     updateFolderSizeById(Number(file.id));
     const ancestors = await getAllAncestorsById(Number(file.id));
     updateMultipleFolderSizes(ancestors);
   }
+
+  // removing file from database and cloud storage
+  await queries.deleteFileById(Number(req.body.id));
+  await pubQueries.deleteBucketItem(file.name);
 
   res.redirect("/");
 }
